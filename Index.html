@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoCalc Ultimate - Dark Mode</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        geo: {
+                            400: '#38bdf8',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            900: '#0c4a6e',
+                        },
+                        dark: {
+                            900: '#0f172a', // Main BG
+                            800: '#1e293b', // Panels
+                            700: '#334155', // Borders/Inputs
+                            600: '#475569', // Input Borders
+                        }
+                    }
+                }
+            }
+        }
+        // Configurazione globale Chart.js per Dark Mode
+        Chart.defaults.color = '#94a3b8';
+        Chart.defaults.borderColor = '#334155';
+    </script>
+</head>
+<body class="bg-dark-900 text-slate-200 font-sans">
+
+    <!-- Header -->
+    <header class="bg-slate-950 border-b border-slate-800 shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <i class="fa-solid fa-layer-group text-2xl text-geo-500"></i>
+                <div>
+                    <h1 class="text-xl font-bold tracking-wide text-slate-100">GeoCalc <span class="text-geo-500">Ultimate</span></h1>
+                    <p class="text-xs text-slate-400">Fondazioni Superficiali • NTC 2018 • Sismica • Analisi Carichi</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <button onclick="toggleGuide()" class="text-sm bg-slate-800 hover:bg-slate-700 text-geo-400 px-3 py-1.5 rounded border border-slate-700 transition-colors flex items-center gap-2">
+                    <i class="fa-regular fa-circle-question"></i> Guida
+                </button>
+                <div class="hidden md:block">
+                    <span class="bg-slate-800 px-3 py-1 rounded text-xs font-mono border border-slate-700 text-slate-300">v2.6.1 Fix</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- GUIDE MODAL -->
+    <div id="guide-modal" class="fixed inset-0 bg-black/80 z-[100] hidden flex items-center justify-center backdrop-blur-sm p-4 transition-opacity duration-300 opacity-0 pointer-events-none">
+        <div class="bg-dark-800 p-0 rounded-xl max-w-2xl w-full border border-slate-600 shadow-2xl relative flex flex-col max-h-[90vh] overflow-hidden transform scale-95 transition-transform duration-300" id="guide-content">
+            <!-- Modal Header -->
+            <div class="p-5 border-b border-slate-700 flex justify-between items-center bg-slate-900/50">
+                <h3 class="text-lg font-bold text-white"><i class="fa-solid fa-book-open text-geo-500 mr-2"></i> Guida all'utilizzo</h3>
+                <button onclick="toggleGuide()" class="text-slate-400 hover:text-white transition-colors"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            
+            <!-- Modal Body (Scrollable) -->
+            <div class="p-6 overflow-y-auto space-y-6 text-sm text-slate-300">
+                
+                <!-- Section 1 -->
+                <div class="flex gap-4">
+                    <div class="flex-shrink-0 w-8 h-8 rounded-full bg-geo-900 text-geo-400 flex items-center justify-center font-bold border border-geo-700">1</div>
+                    <div>
+                        <h4 class="font-bold text-white mb-1">Definizione Geometria</h4>
+                        <p class="leading-relaxed">Inserisci le dimensioni della fondazione (<strong>B</strong>, <strong>L</strong>) e la profondità del piano di posa (<strong>D</strong>). Il sistema calcolerà automaticamente i fattori di forma e profondità secondo Brinch-Hansen.</p>
+                    </div>
+                </div>
+
+                <!-- Section 2 -->
+                <div class="flex gap-4">
+                    <div class="flex-shrink-0 w-8 h-8 rounded-full bg-geo-900 text-geo-400 flex items-center justify-center font-bold border border-geo-700">2</div>
+                    <div>
+                        <h4 class="font-bold text-white mb-1">Gestione Carichi (Due Modalità)</h4>
+                        <ul class="list-disc pl-4 space-y-1 mt-1 text-slate-400">
+                            <li><strong>Manuale:</strong> Inserisci direttamente N<sub>Ed</sub>, M<sub>Ed</sub>, H<sub>Ed</sub> nella prima scheda.</li>
+                            <li><strong>Analisi Carichi:</strong> Usa la seconda scheda per calcolare il carico totale in base alla maglia strutturale e ai piani. Il software applicherà i coefficienti NTC (1.3 permanenti, 1.5 variabili) e aggiornerà automaticamente N<sub>Ed</sub>.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Section 3 -->
+                <div class="flex gap-4">
+                    <div class="flex-shrink-0 w-8 h-8 rounded-full bg-geo-900 text-geo-400 flex items-center justify-center font-bold border border-geo-700">3</div>
+                    <div>
+                        <h4 class="font-bold text-white mb-1">Sismica & Terreno</h4>
+                        <p class="leading-relaxed">Nella scheda "Terreno", definisci i parametri geotecnici (&phi;', c', &gamma;). Inserendo i coefficienti sismici (k<sub>h</sub>, k<sub>v</sub>), il software ridurrà la capacità portante simulando gli effetti inerziali sulla struttura e sul terreno (approccio pseudo-statico).</p>
+                    </div>
+                </div>
+
+                <!-- Section 4 -->
+                <div class="flex gap-4">
+                    <div class="flex-shrink-0 w-8 h-8 rounded-full bg-geo-900 text-geo-400 flex items-center justify-center font-bold border border-geo-700">4</div>
+                    <div>
+                        <h4 class="font-bold text-white mb-1">Interpretazione Risultati</h4>
+                        <div class="grid grid-cols-2 gap-2 mt-2">
+                            <div class="bg-slate-900 p-2 rounded border border-slate-700">
+                                <div class="text-xs text-slate-500 uppercase">Verifica</div>
+                                <div class="text-emerald-400 font-bold">Verde</div>
+                                <div class="text-[10px]">La resistenza di progetto (R<sub>d</sub>) supera il carico di progetto (N<sub>Ed</sub>).</div>
+                            </div>
+                            <div class="bg-slate-900 p-2 rounded border border-slate-700">
+                                <div class="text-xs text-slate-500 uppercase">Verifica</div>
+                                <div class="text-red-400 font-bold">Rosso</div>
+                                <div class="text-[10px]">Il terreno cede. È necessario allargare la fondazione (B, L).</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="p-4 border-t border-slate-700 bg-slate-900/50 text-right">
+                <button onclick="toggleGuide()" class="bg-geo-600 hover:bg-geo-500 text-white px-5 py-2 rounded font-bold transition-colors">Ho capito</button>
+            </div>
+        </div>
+    </div>
+
+    <main class="container mx-auto px-4 py-8 grid grid-cols-1 lg:grid-cols-12 gap-6 blur-none transition-all duration-300" id="main-content">
+        
+        <!-- INPUT SECTION (Left Column) -->
+        <div class="lg:col-span-5 space-y-6">
+            
+            <!-- Tabs Navigation -->
+            <div class="flex border-b border-slate-700 bg-dark-800 rounded-t-lg overflow-hidden">
+                <button onclick="switchTab('geo')" id="tab-geo" class="flex-1 py-3 text-xs md:text-sm font-semibold bg-slate-700 text-geo-400 border-b-2 border-geo-500 transition-colors">
+                    <i class="fa-solid fa-ruler-combined mr-1"></i> <span class="hidden md:inline">Geometria</span>
+                </button>
+                <button onclick="switchTab('loads')" id="tab-loads" class="flex-1 py-3 text-xs md:text-sm font-semibold text-slate-400 hover:bg-slate-700 transition-colors">
+                    <i class="fa-solid fa-calculator mr-1"></i> <span class="hidden md:inline">Analisi Carichi</span>
+                </button>
+                <button onclick="switchTab('soil')" id="tab-soil" class="flex-1 py-3 text-xs md:text-sm font-semibold text-slate-400 hover:bg-slate-700 transition-colors">
+                    <i class="fa-solid fa-mountain mr-1"></i> <span class="hidden md:inline">Terreno</span>
+                </button>
+            </div>
+
+            <!-- Tab Content Container -->
+            <div class="bg-dark-800 p-6 rounded-b-lg shadow-lg border border-slate-700 min-h-[500px]">
+                
+                <!-- 1. GEOMETRY TAB -->
+                <div id="content-geo" class="space-y-4 animate-fade-in">
+                    <h3 class="text-xs uppercase tracking-wider text-slate-400 font-bold mb-2">Geometria Fondazione</h3>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 mb-1">Larghezza B (m)</label>
+                            <input type="number" id="B" value="2.0" step="0.1" class="w-full bg-slate-900 border border-dark-600 text-white rounded px-3 py-2 text-sm focus:outline-none focus:border-geo-500 transition-colors" oninput="calculate()">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 mb-1">Lunghezza L (m)</label>
+                            <input type="number" id="L" value="3.0" step="0.1" class="w-full bg-slate-900 border border-dark-600 text-white rounded px-3 py-2 text-sm focus:outline-none focus:border-geo-500 transition-colors" oninput="calculate()">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 mb-1">Profondità D (m)</label>
+                            <input type="number" id="D" value="1.5" step="0.1" class="w-full bg-slate-900 border border-dark-600 text-white rounded px-3 py-2 text-sm focus:outline-none focus:border-geo-500 transition-colors" oninput="calculate()">
+                        </div>
+                    </div>
+
+                    <div class="border-t border-slate-700 my-4"></div>
+
+                    <h3 class="text-xs uppercase tracking-wider text-slate-400 font-bold mb-2 flex justify-between">
+                        <span>Carichi Totali (SLU)</span>
+                        <span id="load-source-badge" class="text-[10px] px-2 py-0.5 rounded bg-slate-700 text-slate-400">Manuale</span>
+                    </h3>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="col-span-2 relative group">
+                            <label class="block text-xs font-bold text-slate-400 mb-1">Carico Verticale N<sub>Ed</sub> (kN)</label>
+                            <input type="number" id="N" value="800" class="w-full bg-slate-900 border border-dark-600 text-white rounded px-3 py-2 text-sm focus:outline-none focus:border-geo-500 transition-colors font-bold" oninput="markManualLoad()">
+                            <div class="absolute right-3 top-8 text-slate-500 text-xs pointer-events-none">kN</div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 mb-1">Momento M<sub>x</sub> (kNm)</label>
+                            <input type="number" id="M" value="50" class="w-full bg-slate-900 border border-dark-600 text-white rounded px-3 py-2 text-sm focus:outline-none focus:border-geo-500 transition-colors" oninput="calculate()">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 mb-1">Taglio H (kN)</label>
+                            <input type="number" id="H" value="40" class="w-full bg-slate-900 border border-dark-600 text-white rounded px-3 py-2 text-sm focus:outline-none focus:border-geo-500 transition-colors" oninput="calculate()">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. LOAD ANALYSIS TAB (NEW) -->
+                <div id="content-loads" class="hidden space-y-4 animate-fade-in">
+                    
+                    <!-- Structural Grid -->
+                    <div class="bg-slate-900/50 p-3 rounded border border-slate-700">
+                        <h3 class="text-xs uppercase tracking-wider text-geo-400 font-bold mb-3"><i class="fa-solid fa-building mr-1"></i> Maglia Strutturale</h3>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 mb-1">Luce X (m)</label>
+                                <input type="number" id="lx" value="5.0" step="0.1" class="w-full bg-dark-800 border border-slate-600 text-white rounded px-2 py-1 text-sm focus:border-geo-500" oninput="calculateLoads()">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 mb-1">Luce Y (m)</label>
+                                <input type="number" id="ly" value="6.0" step="0.1" class="w-full bg-dark-800 border border-slate-600 text-white rounded px-2 py-1 text-sm focus:border-geo-500" oninput="calculateLoads()">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 mb-1">N° Piani</label>
+                                <input type="number" id="n_floors" value="3" step="1" class="w-full bg-dark-800 border border-slate-600 text-white rounded px-2 py-1 text-sm focus:border-geo-500" oninput="calculateLoads()">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 mb-1">Altezza Piano (m)</label>
+                                <input type="number" id="h_floor" value="3.0" step="0.1" class="w-full bg-dark-800 border border-slate-600 text-white rounded px-2 py-1 text-sm focus:border-geo-500" oninput="calculateLoads()">
+                            </div>
+                        </div>
+                        <div class="mt-2 text-right text-xs text-slate-400">
+                            Area Influenza: <span id="trib_area" class="text-geo-400 font-mono">30.0</span> m²
+                        </div>
+                    </div>
+
+                    <!-- Loads per sqm -->
+                    <h3 class="text-xs uppercase tracking-wider text-slate-400 font-bold mt-2 mb-1">Carichi Distribuiti (kN/m²)</h3>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 mb-1" title="Peso Proprio Strutturale">G1 (Strut.)</label>
+                            <input type="number" id="g1" value="3.5" step="0.1" class="w-full bg-slate-900 border border-slate-600 text-white rounded px-2 py-1 text-sm focus:border-geo-500" oninput="calculateLoads()">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 mb-1" title="Permanenti Portati">G2 (Perm.)</label>
+                            <input type="number" id="g2" value="3.0" step="0.1" class="w-full bg-slate-900 border border-slate-600 text-white rounded px-2 py-1 text-sm focus:border-geo-500" oninput="calculateLoads()">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 mb-1" title="Variabili">Qk (Var.)</label>
+                            <input type="number" id="qk" value="2.0" step="0.1" class="w-full bg-slate-900 border border-slate-600 text-white rounded px-2 py-1 text-sm focus:border-geo-500" oninput="calculateLoads()">
+                        </div>
+                    </div>
+
+                    <!-- Elements Weight -->
+                    <div class="grid grid-cols-2 gap-3 mt-2">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 mb-1">Travi (kN/m)</label>
+                            <input type="number" id="beam_w" value="4.0" step="0.5" class="w-full bg-slate-900 border border-slate-600 text-white rounded px-2 py-1 text-sm focus:border-geo-500" oninput="calculateLoads()">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 mb-1">Pilastro (kN/m)</label>
+                            <input type="number" id="col_w" value="6.5" step="0.5" class="w-full bg-slate-900 border border-slate-600 text-white rounded px-2 py-1 text-sm focus:border-geo-500" oninput="calculateLoads()">
+                        </div>
+                    </div>
+
+                    <!-- Factors -->
+                    <div class="bg-black/20 p-2 rounded mt-2 border border-slate-700/50">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-[10px] text-slate-400 font-bold uppercase">Coeff. Combinazione (SLU)</span>
+                        </div>
+                        <div class="flex gap-2 text-xs text-slate-500 font-mono">
+                            <span>&gamma;G1=1.3</span>
+                            <span>&gamma;G2=1.5</span>
+                            <span>&gamma;Q=1.5</span>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- 3. SOIL & SEISMIC TAB -->
+                <div id="content-soil" class="hidden space-y-4 animate-fade-in">
+                    <h3 class="text-xs uppercase tracking-wider text-slate-400 font-bold mb-2">Parametri Geotecnici</h3>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 mb-1">Attrito &phi;' (°)</label>
+                            <input type="number" id="phi" value="32" class="w-full bg-slate-900 border border-dark-600 text-white rounded px-3 py-2 text-sm focus:outline-none focus:border-geo-500" oninput="calculate()">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 mb-1">Coesione c' (kPa)</label>
+                            <input type="number" id="c" value="5" class="w-full bg-slate-900 border border-dark-600 text-white rounded px-3 py-2 text-sm focus:outline-none focus:border-geo-500" oninput="calculate()">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 mb-1">Peso &gamma; (kN/m³)</label>
+                            <input type="number" id="gamma" value="19" class="w-full bg-slate-900 border border-dark-600 text-white rounded px-3 py-2 text-sm focus:outline-none focus:border-geo-500" oninput="calculate()">
+                        </div>
+                    </div>
+
+                    <div class="border-t border-slate-700 my-4"></div>
+
+                    <h3 class="text-xs uppercase tracking-wider text-slate-400 font-bold mb-2">Rigidezza (Per Cedimenti)</h3>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 mb-1">Modulo E (MPa)</label>
+                            <input type="number" id="E_mod" value="30" class="w-full bg-slate-900 border border-dark-600 text-white rounded px-3 py-2 text-sm focus:outline-none focus:border-geo-500" oninput="calculate()">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 mb-1">Poisson &nu; (-)</label>
+                            <input type="number" id="nu" value="0.3" step="0.05" class="w-full bg-slate-900 border border-dark-600 text-white rounded px-3 py-2 text-sm focus:outline-none focus:border-geo-500" oninput="calculate()">
+                        </div>
+                    </div>
+
+                    <div class="border-t border-slate-700 my-4"></div>
+
+                    <h3 class="text-xs uppercase tracking-wider text-red-400 font-bold mb-2">Azione Sismica</h3>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 mb-1">Coeff. k<sub>h</sub> (Orizz.)</label>
+                            <input type="number" id="kh" value="0.0" step="0.01" class="w-full bg-red-900/20 border border-red-900/50 text-red-200 rounded px-3 py-2 text-sm focus:outline-none focus:border-red-500" oninput="calculate()">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 mb-1">Coeff. k<sub>v</sub> (Vert.)</label>
+                            <input type="number" id="kv" value="0.0" step="0.01" class="w-full bg-red-900/20 border border-red-900/50 text-red-200 rounded px-3 py-2 text-sm focus:outline-none focus:border-red-500" oninput="calculate()">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer of Form -->
+                <div class="mt-6 pt-4 border-t border-slate-700 flex items-center justify-between">
+                    <div>
+                        <label class="text-xs text-slate-500 block">Fattore &gamma;<sub>R</sub> (NTC)</label>
+                        <input type="number" id="gamma_R" value="2.3" step="0.1" class="w-16 text-xs bg-transparent border-none text-slate-400 p-0 focus:ring-0" oninput="calculate()">
+                    </div>
+                    <button onclick="calculate()" class="bg-geo-600 hover:bg-geo-500 text-white px-6 py-2 rounded-lg font-bold shadow-md shadow-slate-900/20 transition-all active:scale-95 border border-geo-500/50">
+                        Aggiorna Calcoli
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Quick Alert Box -->
+            <div id="alert-box" class="p-4 rounded-lg flex items-center gap-3 shadow-md border transition-all duration-300 bg-slate-800 border-slate-700">
+                <i id="alert-icon" class="text-xl text-slate-400"></i>
+                <div>
+                    <h4 id="alert-title" class="font-bold text-sm text-slate-200">In attesa...</h4>
+                    <p id="alert-desc" class="text-xs text-slate-400">Inserisci i dati per la verifica.</p>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- RESULTS SECTION (Right Column) -->
+        <div class="lg:col-span-7 space-y-6">
+            
+            <!-- Visualization -->
+            <div class="bg-dark-800 p-2 rounded-lg shadow-lg border border-slate-700 relative">
+                <canvas id="foundationCanvas" class="w-full h-64 rounded bg-slate-900 cursor-crosshair"></canvas>
+                <div class="absolute bottom-3 right-3 text-[10px] text-slate-500 bg-slate-900/80 px-2 py-1 rounded border border-slate-700">
+                    Scala Automatica
+                </div>
+            </div>
+
+            <!-- Key Metrics Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                
+                <!-- Bearing Capacity Card -->
+                <div class="bg-dark-800 p-5 rounded-lg shadow-lg border-l-4 border-geo-500 relative overflow-hidden ring-1 ring-slate-700/50 transition-all hover:bg-slate-800/80">
+                    <div class="absolute top-0 right-0 p-2 opacity-10 text-geo-400 text-4xl">
+                        <i class="fa-solid fa-weight-hanging"></i>
+                    </div>
+                    <h3 class="text-slate-400 text-xs font-bold uppercase tracking-wider mb-1">Resistenza Progetto (R<sub>d</sub>)</h3>
+                    <div class="flex items-baseline gap-2">
+                        <span id="res_Rd" class="text-2xl font-extrabold text-white">--</span>
+                        <span class="text-sm text-slate-400">kN</span>
+                    </div>
+                    <div class="mt-2 text-xs text-slate-400">
+                        q<sub>lim</sub>: <span id="res_qlim" class="font-mono font-bold text-geo-400">--</span> kPa
+                    </div>
+                </div>
+
+                <!-- Settlement Card -->
+                <div class="bg-dark-800 p-5 rounded-lg shadow-lg border-l-4 border-amber-500 relative overflow-hidden ring-1 ring-slate-700/50 transition-all hover:bg-slate-800/80">
+                    <div class="absolute top-0 right-0 p-2 opacity-10 text-amber-500 text-4xl">
+                        <i class="fa-solid fa-arrow-down-short-wide"></i>
+                    </div>
+                    <h3 class="text-slate-400 text-xs font-bold uppercase tracking-wider mb-1">Cedimento Elastico (w)</h3>
+                    <div class="flex items-baseline gap-2">
+                        <span id="res_w" class="text-2xl font-extrabold text-white">--</span>
+                        <span class="text-sm text-slate-400">mm</span>
+                    </div>
+                    <div class="mt-2 text-xs text-slate-400">
+                        Rigidezza E: <span id="disp_E" class="font-mono font-bold text-amber-500">--</span> MPa
+                    </div>
+                </div>
+            </div>
+
+            <!-- Safety Chart -->
+            <div class="bg-dark-800 p-5 rounded-lg shadow-lg border border-slate-700">
+                <h3 class="text-xs font-bold text-slate-400 uppercase mb-4">Analisi di Sicurezza</h3>
+                <div class="h-48">
+                    <canvas id="safetyChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Detail Log (Terminal Style) -->
+            <div class="bg-black text-green-500 p-4 rounded-lg font-mono text-xs overflow-hidden border border-slate-800 shadow-inner">
+                <div class="flex justify-between items-center mb-2 border-b border-green-900/50 pb-1">
+                    <span class="font-bold text-green-400">DEBUG LOG</span>
+                    <span class="text-green-800">Factors NTC</span>
+                </div>
+                <div id="debug-log" class="space-y-1 h-24 overflow-y-auto scrollbar-thin scrollbar-thumb-green-900">
+                    <!-- JS will populate this -->
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+<script>
+    // --- Global Variables ---
+    let myChart = null;
+    let isAutoLoad = false; // Tracks if load is coming from analysis tab
+
+    // --- Helpers ---
+    const toRad = (deg) => deg * (Math.PI / 180);
+    const toDeg = (rad) => rad * (180 / Math.PI);
+    const $ = (id) => document.getElementById(id);
+
+    // --- Guide Modal Logic ---
+    function toggleGuide() {
+        const modal = $('guide-modal');
+        const content = $('guide-content');
+        const main = $('main-content');
+        
+        if (modal.classList.contains('hidden')) {
+            // Open
+            modal.classList.remove('hidden');
+            // Allow browser to render 'hidden' removal before opacity transition
+            setTimeout(() => {
+                modal.classList.remove('opacity-0', 'pointer-events-none');
+                content.classList.remove('scale-95');
+                content.classList.add('scale-100');
+                main.classList.add('blur-sm');
+            }, 10);
+        } else {
+            // Close
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            content.classList.remove('scale-100');
+            content.classList.add('scale-95');
+            main.classList.remove('blur-sm');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+    }
+
+    // --- Tab Switcher ---
+    function switchTab(tab) {
+        // Hide all
+        $('content-geo').classList.add('hidden');
+        $('content-loads').classList.add('hidden');
+        $('content-soil').classList.add('hidden');
+        
+        // Reset styles
+        ['tab-geo', 'tab-loads', 'tab-soil'].forEach(t => {
+            $(t).className = "flex-1 py-3 text-xs md:text-sm font-semibold text-slate-400 hover:bg-slate-700 transition-colors";
+        });
+
+        // Activate selected
+        $(`content-${tab}`).classList.remove('hidden');
+        $(`tab-${tab}`).className = "flex-1 py-3 text-xs md:text-sm font-semibold bg-slate-700 text-geo-400 border-b-2 border-geo-500 transition-colors";
+    }
+
+    // --- LOAD ANALYSIS ENGINE ---
+    function calculateLoads() {
+        // Inputs
+        const lx = parseFloat($('lx').value) || 0;
+        const ly = parseFloat($('ly').value) || 0;
+        const floors = parseFloat($('n_floors').value) || 0;
+        const h_floor = parseFloat($('h_floor').value) || 0;
+        
+        const g1 = parseFloat($('g1').value) || 0;
+        const g2 = parseFloat($('g2').value) || 0;
+        const qk = parseFloat($('qk').value) || 0;
+        
+        const beam_w = parseFloat($('beam_w').value) || 0;
+        const col_w = parseFloat($('col_w').value) || 0;
+
+        // Calc
+        const area = lx * ly;
+        $('trib_area').innerText = area.toFixed(1);
+
+        // Factors (NTC)
+        const gammaG1 = 1.3;
+        const gammaG2 = 1.5;
+        const gammaQ = 1.5;
+
+        // Load Components (Forces)
+        // 1. Slabs
+        const slab_load = (g1 * gammaG1 + g2 * gammaG2 + qk * gammaQ) * area * floors;
+        
+        // 2. Beams (Approx: perimeter of tributary area? Or lx+ly crossing?)
+        // Assuming beam spans in both X and Y directions for each floor
+        const beam_len = (lx + ly); 
+        const beam_load = (beam_len * beam_w * gammaG1) * floors;
+
+        // 3. Columns
+        const col_load = (col_w * h_floor * gammaG1) * floors; // Weight of column itself
+
+        // Total
+        const total_N = slab_load + beam_load + col_load;
+
+        // Update Global Input
+        if (total_N > 0) {
+            $('N').value = total_N.toFixed(0);
+            isAutoLoad = true;
+            updateLoadBadge();
+            calculate(); // Trigger main calc
+        }
+    }
+
+    function markManualLoad() {
+        isAutoLoad = false;
+        updateLoadBadge();
+        calculate();
+    }
+
+    function updateLoadBadge() {
+        const badge = $('load-source-badge');
+        if(isAutoLoad) {
+            badge.innerText = "Auto (Analisi)";
+            badge.className = "text-[10px] px-2 py-0.5 rounded bg-geo-900 text-geo-400 border border-geo-700";
+            $('N').classList.add("text-geo-400");
+        } else {
+            badge.innerText = "Manuale";
+            badge.className = "text-[10px] px-2 py-0.5 rounded bg-slate-700 text-slate-400";
+            $('N').classList.remove("text-geo-400");
+        }
+    }
+
+    // --- MAIN CALCULATION ENGINE ---
+    function calculate() {
+        // 1. INPUTS
+        const B = parseFloat($('B').value);
+        const L = parseFloat($('L').value);
+        const D = parseFloat($('D').value);
+        const N_Ed_static = parseFloat($('N').value);
+        const M_Ed = parseFloat($('M').value);
+        const H_Ed_static = parseFloat($('H').value);
+        
+        const phi = parseFloat($('phi').value);
+        const c = parseFloat($('c').value);
+        const gamma = parseFloat($('gamma').value);
+        const E_mod = parseFloat($('E_mod').value); // MPa
+        const nu = parseFloat($('nu').value);
+        
+        const kh = parseFloat($('kh').value);
+        const kv = parseFloat($('kv').value);
+        const gamma_R = parseFloat($('gamma_R').value);
+
+        // Validation
+        if(B <= 0 || L <= 0 || D < 0 || N_Ed_static <= 0) return;
+
+        // 2. SEISMIC EFFECTS
+        const H_seismic = N_Ed_static * kh;
+        const V_seismic = N_Ed_static * kv;
+        
+        // Total Loads
+        let N_tot = N_Ed_static * (1 - kv);
+        if(N_tot < 0) N_tot = 1;
+        const H_tot = H_Ed_static + H_seismic;
+        
+        // 3. GEOMETRY
+        const e = M_Ed / N_tot;
+        const B_eff = B - 2 * e;
+        const L_eff = L; 
+        
+        let warning = "";
+        if (B_eff <= 0) warning = "ECCENTRICITÀ ECCESSIVA (Ribaltamento)";
+
+        // 4. BEARING CAPACITY FACTORS
+        const phiRad = toRad(phi);
+        const Nq = Math.exp(Math.PI * Math.tan(phiRad)) * Math.pow(Math.tan(toRad(45) + phiRad/2), 2);
+        const Nc = (Nq - 1) / Math.tan(phiRad);
+        const Ngamma = 2 * (Nq + 1) * Math.tan(phiRad);
+
+        // 5. SHAPE FACTORS
+        const sc = 1 + (Nq/Nc) * (B_eff/L_eff);
+        const sq = 1 + (B_eff/L_eff) * Math.tan(phiRad);
+        const sgamma = 1 - 0.4 * (B_eff/L_eff);
+
+        // 6. DEPTH FACTORS
+        const k_depth = D/B > 1 ? Math.atan(D/B) : D/B;
+        const dc = 1 + 0.4 * k_depth;
+        const dq = 1 + 2 * Math.tan(phiRad) * Math.pow(1-Math.sin(phiRad), 2) * k_depth;
+        const dgamma = 1.0;
+
+        // 7. INCLINATION FACTORS
+        const H_lim = N_tot + B_eff * L_eff * c / Math.tan(phiRad);
+        let iq = 1, ic = 1, igamma = 1;
+
+        if (H_tot > 0) {
+            const exp_m = (2 + B_eff/L_eff)/(1 + B_eff/L_eff);
+            const ratio = H_tot / H_lim;
+            
+            if(ratio >= 1) {
+                iq = 0; igamma = 0; ic = 0;
+                warning = "SCORRIMENTO ORIZZONTALE (H > H_lim)";
+            } else {
+                iq = Math.pow((1 - ratio), exp_m);
+                ic = iq - (1-iq)/(Nq-1);
+                igamma = Math.pow((1 - ratio), exp_m+1);
+            }
+        }
+
+        // 8. ULTIMATE BEARING CAPACITY
+        const q_overburden = gamma * D; 
+        
+        let termC = (c > 0) ? c * Nc * sc * dc * ic : 0;
+        const termQ = q_overburden * Nq * sq * dq * iq;
+        const termG = 0.5 * gamma * B_eff * Ngamma * sgamma * dgamma * igamma;
+
+        const q_lim = termC + termQ + termG; // kPa
+        const Area_eff = B_eff * L_eff;
+        const R_ult = q_lim * Area_eff; // kN
+        const R_d = R_ult / gamma_R; // NTC Design
+
+        // 9. SETTLEMENT
+        const q_avg = N_Ed_static / (B*L);
+        const LoB = L/B;
+        let Is = 0.82 + 0.05 * Math.log(LoB + 0.1);
+        if(Is > 1.2) Is = 1.2;
+
+        const E_kPa = E_mod * 1000;
+        const settlement_m = (q_avg * B * (1 - Math.pow(nu, 2)) / E_kPa) * Is;
+        const settlement_mm = settlement_m * 1000;
+
+        // 10. UPDATE UI
+        $('res_qlim').innerText = q_lim.toFixed(0);
+        $('res_Rd').innerText = R_d.toFixed(0);
+        $('res_w').innerText = settlement_mm.toFixed(1);
+        $('disp_E').innerText = E_mod;
+
+        // Logging
+        const logHtml = `
+            <div class="opacity-80">> B_eff: ${B_eff.toFixed(2)} m (e=${e.toFixed(2)})</div>
+            <div class="opacity-80">> Factors: Nc=${Nc.toFixed(1)}, Nq=${Nq.toFixed(1)}, Ng=${Ngamma.toFixed(1)}</div>
+            <div class="opacity-80">> Inclination: iq=${iq.toFixed(2)} (H_tot=${H_tot.toFixed(0)})</div>
+            <div class="opacity-80">> Elasticity: Is=${Is.toFixed(2)}, q_avg=${q_avg.toFixed(0)}</div>
+        `;
+        $('debug-log').innerHTML = logHtml;
+
+        // Status Logic
+        const box = $('alert-box');
+        const title = $('alert-title');
+        const desc = $('alert-desc');
+        const icon = $('alert-icon');
+
+        if (warning !== "") {
+            box.className = "p-4 rounded-lg flex items-center gap-3 shadow-md bg-red-900/40 text-red-100 border border-red-700";
+            icon.className = "fa-solid fa-triangle-exclamation text-2xl text-red-400";
+            title.innerText = "COLLASSO PREVISTO";
+            desc.innerText = warning;
+        } else if (N_tot > R_d) {
+            box.className = "p-4 rounded-lg flex items-center gap-3 shadow-md bg-red-900/40 text-red-100 border border-red-700";
+            icon.className = "fa-solid fa-xmark text-2xl text-red-400";
+            title.innerText = `NON VERIFICATO (FS = ${(R_ult/N_tot).toFixed(2)})`;
+            desc.innerText = "La resistenza di progetto è inferiore al carico.";
+        } else {
+            box.className = "p-4 rounded-lg flex items-center gap-3 shadow-md bg-emerald-900/40 text-emerald-100 border border-emerald-700";
+            icon.className = "fa-solid fa-check text-2xl text-emerald-400";
+            title.innerText = `VERIFICATO (FS = ${(R_ult/N_tot).toFixed(2)})`;
+            desc.innerText = "Fondazione adeguata ai carichi SLU.";
+        }
+
+        updateChart(N_tot, R_d, R_ult);
+        drawFoundation(B, D, B_eff, e);
+    }
+
+    // --- VISUALIZATION ---
+    function updateChart(load, design, ult) {
+        const ctx = $('safetyChart').getContext('2d');
+        if(myChart) myChart.destroy();
+        
+        myChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Carico Totale', 'Resistenza (Rd)', 'Resistenza Ultima'],
+                datasets: [{
+                    label: 'Forze (kN)',
+                    data: [load, design, ult],
+                    backgroundColor: ['#38bdf8', '#10b981', '#64748b'], // Geo-400, Emerald-500, Slate-500
+                    borderRadius: 4,
+                    barThickness: 40
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: {display: false} },
+                scales: { 
+                    y: { 
+                        beginAtZero: true, 
+                        grid: { color: '#334155' }, // Dark grid lines
+                        ticks: { color: '#94a3b8' }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: '#94a3b8' }
+                    }
+                }
+            }
+        });
+    }
+
+    function drawFoundation(B, D, Beff, e) {
+        const canvas = $('foundationCanvas');
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width = canvas.offsetWidth;
+        const h = canvas.height = canvas.offsetHeight;
+
+        const scale = w / (B * 4);
+        const cx = w / 2;
+        const groundY = h * 0.3;
+        
+        ctx.clearRect(0, 0, w, h);
+
+        // Ground Pattern (Soil - slightly darkened for night mode feel but realistic)
+        const soilGrad = ctx.createLinearGradient(0, groundY, 0, h);
+        soilGrad.addColorStop(0, '#475569'); // slate-600
+        soilGrad.addColorStop(1, '#1e293b'); // slate-800
+        ctx.fillStyle = soilGrad;
+        ctx.fillRect(0, groundY, w, h-groundY);
+
+        // Grid pattern in soil
+        ctx.strokeStyle = "rgba(255,255,255,0.05)";
+        ctx.beginPath();
+        for(let i=0; i<w; i+=20) { ctx.moveTo(i, groundY); ctx.lineTo(i, h); }
+        ctx.stroke();
+
+        const fW = B * scale;
+        const fH = Math.max(0.5 * scale, 20); 
+        const fD = D * scale;
+        const fy = groundY + fD;
+        const fx = cx - fW/2;
+
+        // Column
+        ctx.fillStyle = '#94a3b8'; // slate-400
+        ctx.fillRect(cx - fW/6, groundY - 20, fW/3, fD + 20);
+        
+        // Footing
+        ctx.fillStyle = '#cbd5e1'; // slate-300
+        ctx.fillRect(fx, fy, fW, fH);
+        
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(fx, fy, fW, fH);
+
+        // Eccentricity
+        if(Math.abs(e) > 0.01) {
+             const beffW = Beff * scale;
+             const loadX = cx + (e * scale);
+             ctx.fillStyle = 'rgba(239, 68, 68, 0.5)';
+             ctx.fillRect(loadX - beffW/2, fy + fH, beffW, 5);
+             drawArrow(ctx, loadX, groundY - 30, loadX, fy, '#f87171'); // red-400
+        } else {
+             drawArrow(ctx, cx, groundY - 30, cx, fy, '#38bdf8'); // sky-400
+        }
+
+        // Text
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = "12px sans-serif";
+        ctx.fillText(`B = ${B.toFixed(2)}m`, cx - 30, fy + fH + 20);
+        
+        // Ground Line
+        ctx.beginPath();
+        ctx.moveTo(0, groundY);
+        ctx.lineTo(w, groundY);
+        ctx.strokeStyle = '#22c55e'; // green-500
+        ctx.lineWidth = 2;
+        ctx.stroke();
+    }
+
+    function drawArrow(ctx, fromx, fromy, tox, toy, color){
+        const headlen = 10; 
+        const dx = tox - fromx;
+        const dy = toy - fromy;
+        const angle = Math.atan2(dy, dx);
+        ctx.beginPath();
+        ctx.moveTo(fromx, fromy);
+        ctx.lineTo(tox, toy);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(tox - headlen * Math.cos(angle - Math.PI / 6), toy - headlen * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(tox, toy);
+        ctx.lineTo(tox - headlen * Math.cos(angle + Math.PI / 6), toy - headlen * Math.sin(angle + Math.PI / 6));
+        ctx.fillStyle = color;
+        ctx.fill();
+    }
+
+    window.onload = function() {
+        calculate();
+        switchTab('geo'); // Start on Geo tab
+    };
+
+</script>
+</body>
+</html>
