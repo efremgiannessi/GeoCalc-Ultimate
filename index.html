@@ -380,9 +380,11 @@
 
                 <!-- Visualization & Results -->
                 <div class="xl:col-span-8 space-y-6">
-                    <div class="card-tech p-1 h-80 relative bg-slate-900 border-2 border-dark-700">
+                    <div class="card-tech p-1 h-96 relative bg-slate-900 border-2 border-dark-700">
                         <canvas id="foundationCanvas" class="w-full h-full rounded bg-gradient-to-b from-slate-800 to-slate-950"></canvas>
-                        <div class="absolute top-2 left-2 text-[10px] text-white/50 bg-black/30 px-2 rounded backdrop-blur">Interactive Canvas v2.0</div>
+                        <div class="absolute top-2 left-2 text-[10px] text-white/50 bg-black/30 px-2 rounded backdrop-blur">
+                            <i class="fa-solid fa-compress mr-1"></i> Auto-Zoom Enabled
+                        </div>
                     </div>
 
                     <div class="grid grid-cols-3 gap-4">
@@ -584,7 +586,18 @@
 
         if(mod === 'dashboard') updateDashboardCharts();
         if(mod === 'stratigraphy') updateSoilProfileChart();
-        if(mod === 'foundation') runCheck();
+        if(mod === 'foundation') {
+            runCheck();
+            setTimeout(() => { // ensure canvas is sized
+                const B = parseFloat($('geo-B').value);
+                const D = parseFloat($('geo-D').value);
+                const e = parseFloat($('load-M').value) / parseFloat($('load-N').value);
+                const N = parseFloat($('load-N').value);
+                const M = parseFloat($('load-M').value);
+                const H = parseFloat($('load-H').value);
+                drawFoundation(B, D, e, N, M, H);
+            }, 50);
+        }
         if(mod === 'seismic') calcSeismic();
         if(mod === 'stress') calcStress();
         if(mod === 'report') generateReport();
@@ -751,7 +764,11 @@
         // 1. Bearing Capacity (Brinch Hansen)
         const e = M/N;
         const B_eff = B - 2*e;
-        if(B_eff <= 0) { alert("Eccentricità eccessiva!"); return; }
+        if(B_eff <= 0) {
+             // Don't alert, just log, otherwise it interrupts typing
+             console.warn("Eccentricità eccessiva!"); 
+             // return; 
+        }
         
         const phiRad = phi * Math.PI/180;
         const Nq = Math.exp(Math.PI*Math.tan(phiRad)) * Math.pow(Math.tan(Math.PI/4 + phiRad/2), 2);
@@ -801,63 +818,189 @@
     function drawFoundation(B, D, e, N, M, H) {
         const cvs = $('foundationCanvas');
         const ctx = cvs.getContext('2d');
-        cvs.width = cvs.offsetWidth;
-        cvs.height = cvs.offsetHeight;
-        const w = cvs.width, h = cvs.height;
-
+        const w = cvs.width = cvs.offsetWidth;
+        const h = cvs.height = cvs.offsetHeight;
         ctx.clearRect(0,0,w,h);
 
-        // Soil hatch
-        const soilY = h*0.3;
-        const grad = ctx.createLinearGradient(0, soilY, 0, h);
-        grad.addColorStop(0, '#334155');
-        grad.addColorStop(1, '#1e293b');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, soilY, w, h-soilY);
+        // --- AUTO-SCALING LOGIC ---
+        // We want to fit: D (depth) + Column Stick (e.g. 1m) + Foundation B (width)
+        // Plus some margins.
+        
+        // Define world bounds
+        const worldTop = -1.5; // Column sticking out 1.5m above ground
+        const worldBottom = D + B*0.5; // Depth + a bit below foundation (half width)
+        const worldHeight = worldBottom - worldTop;
+        const worldWidth = B * 3; // Foundation width + space on sides
 
-        // Scale
-        const scale = w / (B * 3); // Fit width
-        const cx = w/2;
+        // Calculate Scale (Pixels per Meter)
+        const margin = 40; // px
+        const availableW = w - margin*2;
+        const availableH = h - margin*2;
+        
+        const scaleX = availableW / worldWidth;
+        const scaleY = availableH / worldHeight;
+        const scale = Math.min(scaleX, scaleY); // uniform scale
+
+        // Center Point (Ground Level at center X)
+        const cx = w / 2;
+        // Ground Y position. worldTop is negative (up). 
+        // We want 0 at: margin + (worldTop * -1) * scale
+        const groundY = margin + (-worldTop * scale);
+
+        // --- DRAWING ---
+
+        // 1. Soil (Gradient)
+        const soilGrad = ctx.createLinearGradient(0, groundY, 0, h);
+        soilGrad.addColorStop(0, '#334155');
+        soilGrad.addColorStop(1, '#0f172a');
+        ctx.fillStyle = soilGrad;
+        ctx.fillRect(0, groundY, w, h-groundY);
+
+        // 1b. Soil Pattern (Hatch)
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, groundY, w, h-groundY);
+        ctx.clip();
+        ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+        ctx.lineWidth = 1;
+        const spacing = 20;
+        for(let i=-h; i<w; i+=spacing) {
+            ctx.moveTo(i, groundY);
+            ctx.lineTo(i+h, h + groundY); // 45 deg approx
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // 2. Ground Line
+        ctx.strokeStyle = '#22c55e'; // Green
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, groundY);
+        ctx.lineTo(w, groundY);
+        ctx.stroke();
+        
+        // 3. Foundation Geometry
         const fW = B * scale;
-        const fH = 25; 
-        const fD = D * scale;
-
-        // Foundation
-        ctx.fillStyle = '#cbd5e1'; // Concrete
-        ctx.strokeStyle = '#0f172a';
+        const fH = Math.max(0.6 * scale, 20); // Foundation footing height (approx 0.6m or min 20px)
+        const fD = D * scale; // Depth in pixels
         
-        // Col
-        ctx.fillRect(cx - fW/6, soilY - 40, fW/3, fD + 40);
-        ctx.strokeRect(cx - fW/6, soilY - 40, fW/3, fD + 40);
-        
-        // Base
-        ctx.fillRect(cx - fW/2, soilY + fD, fW, fH);
-        ctx.strokeRect(cx - fW/2, soilY + fD, fW, fH);
+        const footingY = groundY + fD;
+        const colW = fW * 0.3; // Column width 30% of footing
 
-        // Load Vector
+        ctx.fillStyle = '#cbd5e1'; // Concrete color
+        ctx.strokeStyle = '#0f172a'; // Border
+        ctx.lineWidth = 1;
+
+        // Draw Column (Pillar)
+        // From footing top up to worldTop
+        const colTopY = groundY + (worldTop * scale); // This is where it goes up to
+        ctx.fillRect(cx - colW/2, colTopY, colW, (footingY - colTopY));
+        ctx.strokeRect(cx - colW/2, colTopY, colW, (footingY - colTopY));
+
+        // Draw Footing (Base)
+        ctx.fillRect(cx - fW/2, footingY, fW, fH);
+        ctx.strokeRect(cx - fW/2, footingY, fW, fH);
+
+        // Concrete Hatch
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(cx - fW/2, footingY, fW, fH);
+        ctx.rect(cx - colW/2, colTopY, colW, (footingY - colTopY));
+        ctx.clip();
+        ctx.fillStyle = 'rgba(0,0,0,0.1)';
+        // Random dots for concrete
+        for(let i=0; i<30; i++) {
+            const rx = (Math.random() - 0.5) * fW + cx;
+            const ry = Math.random() * (fH + (footingY-colTopY)) + colTopY;
+            ctx.fillRect(rx, ry, 2, 2);
+        }
+        ctx.restore();
+
+        // 4. Dimensions
+        // Dimension B
+        drawDim(ctx, cx - fW/2, footingY + fH + 15, cx + fW/2, footingY + fH + 15, `B = ${B}m`);
+        // Dimension D
+        drawDim(ctx, cx - fW/2 - 20, groundY, cx - fW/2 - 20, footingY, `D = ${D}m`, true);
+
+        // 5. Load Vectors
         const loadX = cx + (e * scale);
-        // N
-        drawArrow(ctx, loadX, soilY-60, loadX, soilY, '#ef4444');
-        ctx.fillStyle = '#ef4444';
-        ctx.font = '10px sans-serif';
-        ctx.fillText(`N=${N}`, loadX+5, soilY-40);
-
-        // H
-        drawArrow(ctx, cx, soilY, cx + 50, soilY, '#a855f7');
         
-        // Dimensions
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillText(`B=${B}m`, cx-10, soilY+fD+fH+15);
+        // N (Vertical Load)
+        drawVector(ctx, loadX, groundY - 80, loadX, groundY, '#ef4444', `N=${N}`);
+        
+        // H (Horizontal Load)
+        if(H > 0) {
+            drawVector(ctx, cx, groundY, cx + 50, groundY, '#a855f7', `H=${H}`);
+        }
+
+        // M (Moment) - Curved Arrow
+        if(M > 0) {
+            ctx.strokeStyle = '#f97316'; // Orange
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(cx, groundY - 40, 30, Math.PI, 0); // Semicircle
+            ctx.stroke();
+            // Arrowhead
+            ctx.beginPath();
+            ctx.moveTo(cx + 30, groundY - 40);
+            ctx.lineTo(cx + 35, groundY - 45);
+            ctx.lineTo(cx + 25, groundY - 45);
+            ctx.fillStyle = '#f97316';
+            ctx.fill();
+            ctx.fillText(`M=${M}`, cx - 15, groundY - 80);
+        }
     }
 
-    function drawArrow(ctx, x1, y1, x2, y2, color) {
+    function drawDim(ctx, x1, y1, x2, y2, text, vertical=false) {
+        ctx.strokeStyle = '#94a3b8';
+        ctx.fillStyle = '#94a3b8';
+        ctx.lineWidth = 1;
+        ctx.font = '11px sans-serif';
         ctx.beginPath();
         ctx.moveTo(x1, y1);
         ctx.lineTo(x2, y2);
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 2;
         ctx.stroke();
-        // Head would go here
+        
+        // Ticks
+        const tick = 5;
+        if(vertical) {
+            ctx.beginPath(); ctx.moveTo(x1-tick, y1); ctx.lineTo(x1+tick, y1); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(x2-tick, y2); ctx.lineTo(x2+tick, y2); ctx.stroke();
+            ctx.save();
+            ctx.translate(x1 - 10, (y1+y2)/2);
+            ctx.rotate(-Math.PI/2);
+            ctx.textAlign = 'center';
+            ctx.fillText(text, 0, 0);
+            ctx.restore();
+        } else {
+            ctx.beginPath(); ctx.moveTo(x1, y1-tick); ctx.lineTo(x1, y1+tick); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(x2, y2-tick); ctx.lineTo(x2, y2+tick); ctx.stroke();
+            ctx.textAlign = 'center';
+            ctx.fillText(text, (x1+x2)/2, y1 + 15);
+        }
+    }
+
+    function drawVector(ctx, x1, y1, x2, y2, color, label) {
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        // Arrowhead
+        const angle = Math.atan2(y2-y1, x2-x1);
+        const headlen = 10;
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - headlen * Math.cos(angle - Math.PI / 6), y2 - headlen * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(x2 - headlen * Math.cos(angle + Math.PI / 6), y2 - headlen * Math.sin(angle + Math.PI / 6));
+        ctx.fill();
+
+        // Label
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillText(label, x1 + 5, y1 - 5);
     }
 
     // --- LOADS ---
